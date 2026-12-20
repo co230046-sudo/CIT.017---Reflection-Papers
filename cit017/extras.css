@@ -1,0 +1,59 @@
+/* Shared additions for all CIT.017 papers: clearer buttons, margin doodles, smoother effects */
+.home-btn, .page-nav a { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 44px; padding: .55rem 1.1rem; border-radius: 10px; border: 1.5px solid var(--forest-deep); background: var(--forest); color: #fffef9; font: 600 .95rem/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-decoration: none; box-shadow: 0 3px 0 var(--forest-deep), 0 10px 16px -6px rgba(30, 63, 43, .45); transition: transform .14s, box-shadow .14s, background-color .14s; }
+.home-btn:hover, .page-nav a:hover { transform: translateY(-2px); background: #356748; box-shadow: 0 5px 0 var(--forest-deep), 0 14px 20px -6px rgba(30, 63, 43, .5); }
+.home-btn:active, .page-nav a:active { transform: translateY(3px); box-shadow: 0 0 0 var(--forest-deep); }
+.home-btn:focus-visible, .page-nav a:focus-visible { outline: 3px dashed var(--avocado); outline-offset: 4px; }
+.home-btn { width: 100%; margin: -.4rem 0 1.5rem; flex-shrink: 0; }
+
+.nav-item { border: 1.5px solid rgba(42, 82, 57, .42); }
+.nav-item .go { position: absolute; right: .7rem; top: 50%; margin-top: -.95rem; font-size: 1.25rem; color: var(--forest); transition: transform .2s; }
+.nav-item:hover .go { transform: translateX(4px); }
+html.dark-mode .nav-item .go { color: #8fd1a8; }
+
+.reading-tools { flex-wrap: wrap; gap: .5rem; }
+.reading-tools button { min-height: 42px; border: 1.5px solid var(--forest); color: var(--forest-deep); font-weight: 700; box-shadow: 0 3px 0 rgba(42, 82, 57, .55); }
+.reading-tools button:hover { box-shadow: 0 5px 0 rgba(42, 82, 57, .55); }
+.reading-tools #darkToggle { flex: 1 0 100%; }
+.reading-tools #darkToggle::after { content: " Dark mode"; }
+html.dark-mode .reading-tools #darkToggle::after { content: " Light mode"; }
+html.dark-mode .reading-tools button { border-color: #8fc79f; color: #eef6f0; }
+.sidebar-toggle { width: 34px; height: 34px; border: 1.5px solid var(--forest); color: var(--forest-deep); font-weight: 700; }
+.banner .concepts-toggle { border: 1.5px solid rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .2); min-height: 42px; font-weight: 700; }
+.profile-toggle .name { text-decoration: underline dotted; text-underline-offset: 4px; }
+
+.page-nav { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 2.75rem; }
+.page-nav a { padding: .75rem 1.3rem; max-width: 330px; }
+.page-nav a small { display: block; font-size: .74rem; font-weight: 400; opacity: .85; }
+.page-nav a.paper-link { background: var(--paper); color: var(--forest-deep); }
+.page-nav a.paper-link:hover { background: #fff; }
+html.dark-mode .page-nav a.paper-link { background: #1b3327; color: #eef6f0; border-color: #8fc79f; }
+
+/* pencil doodles in the page margins */
+.margin-art { position: absolute; z-index: 0; width: var(--w, 150px); pointer-events: none; }
+.margin-art .sketch { display: block; overflow: visible; width: 100%; }
+.margin-art .k, .margin-art .r { fill: none; stroke: var(--avocado-deep); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .72; transition: stroke-dashoffset 1.3s ease; }
+.margin-art .r { stroke: #a8583c; }
+.margin-art .t { font: 400 17px "Segoe Script", "Bradley Hand", cursive; fill: #a8583c; text-anchor: middle; opacity: 0; transition: opacity .5s .9s; }
+.margin-art.on .k, .margin-art.on .r { stroke-dashoffset: 0; }
+.margin-art.on .t { opacity: .85; }
+html.dark-mode .margin-art .k { stroke: #8fc79f; }
+html.dark-mode .margin-art .r { stroke: #e0a587; }
+html.dark-mode .margin-art .t { fill: #e0a587; }
+
+/* same look, far less work for the browser */
+.grain { background-image: url(../shared/img/grain.webp); }
+.paper-texture { background-image: url(../shared/img/paper.webp); }
+.banner { animation: none !important; background-image: linear-gradient(120deg, var(--avocado), var(--avocado-deep)) !important; background-size: auto !important; background-position: 0 0 !important; }
+.banner.reveal { animation: riseIn .6s cubic-bezier(.2, .7, .3, 1) both !important; }
+.banner::before { background-image: url(../shared/img/grain.webp); mix-blend-mode: normal; opacity: .5; }
+.banner .glide { position: absolute; z-index: -1; left: 0; top: 0; width: 260%; height: 100%; background: linear-gradient(100deg, var(--avocado), var(--avocado-deep) 35%, var(--avocado) 70%, var(--avocado-deep)); animation: glide 13s ease-in-out infinite alternate; will-change: transform; }
+@keyframes glide { to { transform: translateX(-61.5%); } }
+.reading-tag { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+@media (max-width: 1180px) {
+  .margin-art, .home-btn { display: none; }
+  html.mobile-nav-open .home-btn { display: inline-flex; width: 100%; margin: 1rem 0 0; }
+  .reading-tools button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .banner .glide { animation: none; } }
+@media print { .page-nav, .margin-art { display: none; } }

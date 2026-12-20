@@ -6,8 +6,6 @@
   if (here.indexOf('.') < 0) here += '.html';
   var at = papers.findIndex(function (p) { return p.file === here; });
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var LOOP = '<svg viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path class="draw" pathLength="1" vector-effect="none" d="M62 4C28 1 3 10 3 26s26 21 50 20 44-9 44-22S76 5 44 8"/></svg>';
-
   function store(box, key, val) {
     try {
       if (val === undefined) return box.getItem(key);
@@ -25,30 +23,31 @@
   /* ---------- side panel ---------- */
   var panel = el('aside', 'panel');
   panel.innerHTML =
-    '<button class="menu" type="button" aria-expanded="false">menu</button>' +
-    '<div class="panel-in"><a class="home" href="index.html">&larr; all subjects</a>' +
+    '<button class="menu btn" type="button" aria-expanded="false">Menu</button>' +
+    '<div class="panel-in"><a class="home btn solid" href="index.html"><span aria-hidden="true">&larr;</span> All subjects</a>' +
     '<p class="course">CIT.018</p><p class="course-name">Social and Professional Issues</p>' +
-    '<nav aria-label="Papers"><ol class="papers">' +
+    '<nav aria-label="Papers"><p class="label">Papers</p><ol class="papers">' +
     papers.map(function (p, i) {
-      return '<li><a href="' + p.file + '"' + (i === at ? ' aria-current="page"' : '') + '><span class="n">' + (i + 1) + '.</span><span>' + safe(p.title) + '</span>' + LOOP + '</a></li>';
-    }).join('') +
-    '<li aria-hidden="true"><span class="blank"><span class="n">' + (papers.length + 1) + '.</span><i></i></span></li></ol></nav>' +
-    '<div class="reading-tools"><button type="button" data-size="-1" aria-label="Smaller text">A&minus;</button><span class="size"></span>' +
-    '<button type="button" data-size="1" aria-label="Larger text">A+</button><button type="button" class="type" title="Switch the paper between written and typed"></button><button type="button" class="lights"></button></div>' +
+      return '<li><a class="btn" href="' + p.file + '"' + (i === at ? ' aria-current="page"' : '') + '><span class="n">' + (i + 1) + '</span><span class="name">' + safe(p.title) + (i === at ? '<small>You are here</small>' : '') + '</span>' + (i === at ? '' : '<span class="go" aria-hidden="true">&rarr;</span>') + '</a></li>';
+    }).join('') + '</ol></nav>' +
+    '<div class="reading-tools"><p class="label">Reading options</p>' +
+    '<div class="row" role="group" aria-label="Text size"><button class="btn" type="button" data-size="-1" aria-label="Smaller text">A&minus;</button><span class="size"></span><button class="btn" type="button" data-size="1" aria-label="Larger text">A+</button></div>' +
+    '<div class="row"><button type="button" class="btn type"></button><button type="button" class="btn lights"></button></div></div>' +
     '<p class="who">David De Jesus</p></div>' +
-    '<button class="handle" type="button" aria-label="Slide the panel"></button>';
+    '<button class="handle" type="button" aria-label="Hide or show the side panel" title="Hide or show the side panel"><span aria-hidden="true"></span></button>';
   body.insertBefore(panel, body.firstChild);
 
   var menu = panel.querySelector('.menu');
   menu.addEventListener('click', function () {
     var open = panel.classList.toggle('open');
-    menu.textContent = open ? 'close' : 'menu';
+    menu.textContent = open ? 'Close' : 'Menu';
     menu.setAttribute('aria-expanded', open);
   });
   panel.querySelector('.handle').addEventListener('click', function () {
+    root.classList.add('sliding');
     var shut = root.classList.toggle('panel-shut');
     store(localStorage, 'cit018PanelShut', shut ? '1' : '0');
-    setTimeout(layout, 480);
+    setTimeout(function () { root.classList.remove('sliding'); layout(); }, 480);
   });
   if (store(localStorage, 'cit018PanelShut') === '1') root.classList.add('panel-shut');
 
@@ -57,7 +56,7 @@
   function setSize(v) {
     size = Math.max(16, Math.min(24, v));
     root.style.setProperty('--font-px', size + 'px');
-    root.style.setProperty('--line', Math.round(size * 1.75) + 'px');
+    root.style.setProperty('--line', Math.round(size * (innerWidth > 640 ? 2 : 1.8)) + 'px');
     panel.querySelector('.size').textContent = size + 'px';
     store(localStorage, 'cit017FontPx', String(size));
   }
@@ -65,21 +64,21 @@
   var type = panel.querySelector('.type');
   function setTyped(on) {
     root.classList.toggle('typed', on);
-    type.textContent = on ? 'written' : 'typed';
+    type.textContent = on ? 'Handwritten' : 'Typed';
     store(localStorage, 'cit018Typed', on ? '1' : '0');
   }
   setTyped(store(localStorage, 'cit018Typed') === '1');
   var lights = panel.querySelector('.lights');
   function setDark(on) {
     root.classList.toggle('dark', on);
-    lights.textContent = on ? 'lights on' : 'lights off';
+    lights.textContent = on ? 'Lights on' : 'Lights off';
     store(localStorage, 'cit017DarkMode', on ? '1' : '0');
   }
   setDark(store(localStorage, 'cit017DarkMode') === '1');
   panel.querySelector('.reading-tools').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) return;
-    if (b === lights) { setDark(!root.classList.contains('dark')); setCursor(); redraw(); }
+    if (b === lights) { setDark(!root.classList.contains('dark')); redraw(); }
     else if (b === type) { setTyped(!root.classList.contains('typed')); layout(); }
     else { setSize(size + Number(b.dataset.size)); layout(); }
   });
@@ -121,7 +120,9 @@
     ctx.setTransform(scale, 0, 0, scale, shift * scale, 0);
     strokes.forEach(paint);
   }
+  /* the drawing layer only exists while there is something to draw, so reading stays light */
   function fit() {
+    if (!tool && !strokes.length) { canvas.width = canvas.height = 1; canvas.style.width = canvas.style.height = '0'; return; }
     var w = board.clientWidth, h = board.offsetHeight;
     scale = Math.min(devicePixelRatio || 1, 1.5, 16000 / h);
     canvas.width = Math.round(w * scale);
@@ -155,6 +156,7 @@
 
   function pick(name) {
     tool = tool === name ? null : name;
+    if (tool) { root.dataset.tool = tool; if (canvas.width < 2) fit(); } else delete root.dataset.tool;
     canvas.classList.toggle('live', !!tool);
     tray.querySelectorAll('.tool').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tool === tool); });
     hint.textContent = !tool ? '' : tool === 'eraser' ? 'double-click the eraser to wipe everything' : 'click the marker again to put it back';
@@ -162,7 +164,6 @@
     clearTimeout(pick.t);
     pick.t = setTimeout(function () { hint.classList.remove('show'); }, 3500);
     store(localStorage, 'cit018Hint', '1');
-    setCursor();
   }
   tray.addEventListener('click', function (e) {
     var b = e.target.closest('.tool');
@@ -175,77 +176,57 @@
   });
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && tool) pick(tool); });
 
-  /* ---------- cursor: a marker, or the eraser when you hold it ---------- */
-  function svgCursor(svg, x, y) {
-    return 'url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27') + '") ' + x + ' ' + y + ', auto';
+  /* ---------- sketches and sticky notes beside the paper ---------- */
+  var NS = 'http://www.w3.org/2000/svg', drawn = window.CIT018_SKETCHES || {}, art = [];
+  function beside(n, side, cls) {
+    var b = el('span', 'beside ' + side + (cls || ''));
+    b.setAttribute('aria-hidden', 'true');
+    n.appendChild(b);
+    return b;
   }
-  function markerCursor(color, down) {
-    var dark = root.classList.contains('dark');
-    return svgCursor('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><g transform="translate(3 3) rotate(' + (down ? -52 : -42) + ')" stroke="' + (dark ? '#10201a' : '#2f3336') + '" stroke-width="1.3" stroke-linejoin="round">' +
-      '<path d="M-2 0h4l2.5 7h-9z" fill="' + color + '"/><rect x="-5.5" y="7" width="11" height="22" rx="2" fill="#fbfbf8"/><rect x="-5.5" y="22" width="11" height="9" rx="2.5" fill="' + color + '"/></g></svg>', 3, 3);
-  }
-  function setCursor() {
-    var up, down;
-    if (tool === 'eraser') {
-      up = down = svgCursor('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="34"><rect x="1" y="1" width="54" height="32" rx="5" fill="#26282a"/><rect x="1" y="1" width="54" height="22" rx="5" fill="#4b7b60"/></svg>', 28, 17);
-    } else {
-      var c = ink(tool || 'ink');
-      up = markerCursor(c, false);
-      down = markerCursor(c, true);
-    }
-    root.style.setProperty('--cur', up);
-    root.style.setProperty('--cur-down', down);
-  }
-
-  /* ---------- sketches ---------- */
-  var drawn = window.CIT018_SKETCHES || {}, art = [];
-  body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".028" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="a"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="B" yChannelSelector="R" result="b"/><feComponentTransfer in="b" result="c"><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode in="c"/><feMergeNode in="a"/></feMerge></filter></svg>');
-  document.querySelectorAll('[data-sketch]').forEach(function (n) {
-    var d = drawn[n.dataset.sketch];
+  document.querySelectorAll('[data-sketch]').forEach(function (n, i) {
+    var d = drawn[n.dataset.sketch], end = n.classList.contains('end'), side = n.dataset.side || 'left';
     if (!d) return;
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', d[0]);
-    s.setAttribute('class', 'sketch' + (n.classList.contains('end') ? ' end' : ''));
-    s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = d[1];
-    s.querySelectorAll('.k, .r').forEach(function (x) { x.setAttribute('pathLength', '1'); });
-    if (n.classList.contains('end')) n.replaceWith(s); else n.appendChild(s);
+    var s = Sketch.make(d, i * 7 + 2, end ? '' : side);
+    (end ? n : beside(n, side)).appendChild(s);
+    Sketch.drift(s, 10 + i * 5 % 13, end ? 0 : [.13, -.07, .1, -.05][i % 4]);
     art.push(s);
   });
+  document.querySelectorAll('[data-note]').forEach(function (n) {
+    var b = beside(n, 'right', ' hold'), k = n.dataset.note.split('|');
+    b.innerHTML = '<span class="sticky" style="display:block">' + (k[1] ? '<b>' + safe(k[0].trim()) + '</b>' + safe(k[1].trim()) : safe(k[0])) + '</span>';
+    Sketch.drift(b.firstChild, 14, 0, true);
+    art.push(b);
+  });
+  var glow = el('div', 'glow');
+  body.insertBefore(glow, body.firstChild);
+  Sketch.drift(glow, 60, 0, true);
 
   /* ---------- reading ---------- */
-  var paras = [].slice.call(document.querySelectorAll('.sheet p[data-topic]')), current = null, rest;
-  var sticky = el('aside', 'sticky', '<b></b><span></span>');
-  sticky.setAttribute('aria-hidden', 'true');
-  body.appendChild(sticky);
+  var watch = 'IntersectionObserver' in window && new IntersectionObserver(function (list) {
+    list.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); watch.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -18% 0px' });
 
+  /* find where the letters sit so the ruled lines fall right under them, in any font or size */
+  function rule() {
+    var t = el('div', '', '<i style="display:inline-block;width:0;height:0"></i>x');
+    t.style.cssText = 'position:absolute;visibility:hidden';
+    sheet.appendChild(t);
+    var b = t.firstChild.getBoundingClientRect().bottom - t.getBoundingClientRect().top;
+    t.remove();
+    root.style.setProperty('--base', Math.round(b) + 'px');
+  }
+  var travel = 0, far = 1;
   function layout() {
+    rule();
     fit();
+    travel = frame.clientWidth - 14;
+    far = Math.max(1, root.scrollHeight - innerHeight);
+    Sketch.measure();
     read();
   }
   function read() {
-    var h = innerHeight, now = null;
-    if (root.classList.contains('written')) art.forEach(function (s) {
-      var r = s.getBoundingClientRect();
-      if (r.height && r.top < h * .82) s.classList.add('on');
-    });
-    paras.forEach(function (p) { if (p.getBoundingClientRect().top < h * .45) now = p; });
-    if (now && sheet.getBoundingClientRect().bottom < h * .3) now = null;
-    if (now !== current) {
-      current = now;
-      clearTimeout(rest);
-      sticky.classList.remove('show');
-      if (now) setTimeout(function () {
-        if (current !== now) return;
-        sticky.firstChild.textContent = now.dataset.topic;
-        sticky.lastChild.textContent = now.dataset.note || '';
-        sticky.classList.add('show');
-        /* plain topics fade like the CIT.017 tag, scenarios stay while you read them */
-        if (!now.dataset.note) rest = setTimeout(function () { sticky.classList.remove('show'); }, 5000);
-      }, 220);
-    }
-    var max = root.scrollHeight - h;
-    magnet.style.left = (max > 0 ? Math.min(1, scrollY / max) : 0) * 100 + '%';
+    magnet.style.transform = 'translateX(' + Math.min(1, scrollY / far) * travel + 'px)';
   }
   var due = false;
   addEventListener('scroll', function () {
@@ -258,29 +239,30 @@
   addEventListener('load', layout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 
-  paras.forEach(function (p) {
+  document.querySelectorAll('.essay p').forEach(function (p) {
     p.addEventListener('click', function () {
       if (!String(getSelection())) p.classList.toggle('marked');
     });
   });
 
-  /* ---------- next / previous paper ---------- */
-  if (at >= 0 && papers.length > 1) {
-    var pager = el('nav', 'pager');
-    pager.setAttribute('aria-label', 'More papers');
-    if (papers[at - 1]) pager.innerHTML += '<a href="' + papers[at - 1].file + '">&larr; ' + safe(papers[at - 1].title) + '</a>';
-    if (papers[at + 1]) pager.innerHTML += '<a href="' + papers[at + 1].file + '">' + safe(papers[at + 1].title) + ' &rarr;</a>';
-    col.appendChild(pager);
-  }
+  /* ---------- where to go next ---------- */
+  var pager = el('nav', 'pager'), prev = papers[at - 1], next = at >= 0 && papers[at + 1];
+  pager.setAttribute('aria-label', 'Where to go next');
+  pager.innerHTML = (prev ? '<a class="btn" href="' + prev.file + '"><span aria-hidden="true">&larr;</span><span><small>Previous</small>' + safe(prev.title) + '</span></a>' : '') +
+    '<a class="btn solid" href="index.html">All subjects</a>' +
+    (next ? '<a class="btn" href="' + next.file + '"><span><small>Next</small>' + safe(next.title) + '</span><span aria-hidden="true">&rarr;</span></a>' : '');
+  col.appendChild(pager);
 
   /* ---------- eraser wipe ---------- */
   function wiper() {
     var w = el('div', 'wipe', '<canvas></canvas><div class="big-eraser"></div>'), c = w.firstChild, g = c.getContext('2d');
-    c.width = innerWidth;
-    c.height = innerHeight;
+    /* half resolution is enough for soft edges and keeps the wipe smooth */
+    c.width = innerWidth / 2;
+    c.height = innerHeight / 2;
+    g.scale(.5, .5);
     g.lineCap = g.lineJoin = 'round';
     body.appendChild(w);
-    return { box: w, ctx: g, w: c.width, h: c.height, eraser: w.lastChild };
+    return { box: w, ctx: g, w: innerWidth, h: innerHeight, eraser: w.lastChild };
   }
   /* runs the eraser down the screen in a zigzag; "cover" cleans the board, "reveal" wipes the cover away */
   function sweep(o, mode, ms, done) {
@@ -327,6 +309,10 @@
     e.preventDefault();
     if (leaving) return;
     leaving = true;
+    var pre = el('link');
+    pre.rel = 'prefetch';
+    pre.href = a.href;
+    document.head.appendChild(pre);
     sweep(wiper(), 'cover', 950, function () { location.href = a.href; });
   });
   addEventListener('pageshow', function (e) {
@@ -337,11 +323,11 @@
 
   /* ---------- opening ---------- */
   document.querySelectorAll('h1').forEach(function (h) {
-    h.innerHTML = h.textContent.trim().split(/\s+/).map(function (w, i) { return '<span class="w" style="--i:' + i + '">' + safe(w) + '</span>'; }).join(' ');
+    h.innerHTML = h.textContent.trim().split(/\s+/).map(function (w, i) { return '<span class="w" style="--i:' + i + '">' + safe(w) + '</span>'; }).join(' ') + '<svg viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true"><path class="draw" pathLength="1" d="M4 5C90 1 210 8 396 3M380 9C280 6 150 11 22 9"/></svg>';
   });
   function start() {
     root.classList.add('ready', 'written');
-    read();
+    if (watch) art.forEach(function (a) { watch.observe(a); }); else art.forEach(function (a) { a.classList.add('on'); });
     if (!store(localStorage, 'cit018Hint')) setTimeout(function () {
       hint.classList.add('show');
       store(localStorage, 'cit018Hint', '1');
@@ -349,16 +335,15 @@
     }, 2600);
   }
 
-  setCursor();
   layout();
 
-  if (calm || store(sessionStorage, 'cit018Seen') || store(sessionStorage, 'cit018Seen', '1') === null) { start(); return; }
+  if (calm || store(sessionStorage, 'cit018Seen') || store(sessionStorage, 'cit018Seen', '1') === null) { root.classList.add('arrive'); start(); return; }
 
   var o = wiper(), finished = false;
   o.ctx.fillStyle = ink('board');
   o.ctx.fillRect(0, 0, o.w, o.h);
   var skip = el('p', 'skip', 'click to skip');
-  var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  var svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 500 170');
   svg.setAttribute('class', 'letters');
   svg.setAttribute('aria-hidden', 'true');
